@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💀 Skullgirls Triqui 💀</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #333; /* Color monocromático estándar */
+            color: #ff69b4;
+            text-align: center;
+            padding: 20px;
+            overflow: hidden;
+            transition: background 1s ease;
+        }
+        h1 {
+            color: #ff1493;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(255, 20, 147, 0.5);
+            position: relative;
+            z-index: 1;
+            border: 2px solid #ff1493;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px auto;
+            width: 300px;
+        }
+        .cell {
+            width: 80px;
+            height: 80px;
+            background: #555;
+            border: 2px solid #ff69b4;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .cell:hover {
+            background: #777;
+        }
+        .cell.x {
+            color: #ff1493;
+        }
+        .cell.o {
+            color: #daa520;
+        }
+        button {
+            background: #ff1493;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 1em;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        button:hover {
+            background: #ff69b4;
+        }
+        select, input {
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #ff69b4;
+            margin: 10px;
+            background: #555;
+            color: #ff69b4;
+        }
+        .message {
+            font-size: 1.2em;
+            margin: 20px 0;
+        }
+        .turn-counter {
+            font-size: 1.1em;
+            color: #daa520;
+        }
+        .rain {
+            position: absolute;
+            font-size: 2em;
+            animation: fall 3s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+        @keyframes fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💀 Skullgirls Triqui 💀</h1>
+        <p>Un juego de estrategia en el ring de Skullgirls. ¡Pelea por la victoria! 🥊</p>
+        
+        <div id="menu">
+            <h2>Elige el modo de pelea:</h2>
+            <button onclick="setMode(1)">🤝 Dos luchadores humanos</button>
+            <button onclick="setMode(2)">🤖 Humano vs Cerebella</button>
+        </div>
+        
+        <div id="difficulty" style="display: none;">
+            <h2>Elige la dificultad de Cerebella:</h2>
+            <select id="diffSelect">
+                <option value="fácil">😴 Novato (movimientos aleatorios)</option>
+                <option value="medio">🤔 Aspirante (inteligente con algunos errores)</option>
+                <option value="difícil">🧠 Campeón (muy inteligente con pocos errores)</option>
+                <option value="imposible">💪 Leyenda (siempre juega óptimo)</option>
+                <option value="extremo">🔥 Reina (óptimo con estrategia agresiva)</option>
+            </select>
+            <button onclick="setDifficulty()">Confirmar</button>
+        </div>
+        
+        <div id="playerChoice" style="display: none;">
+            <h2>¿Quieres ser X (primero) o O (segundo)?</h2>
+            <button onclick="setPlayer('X')">X</button>
+            <button onclick="setPlayer('O')">O</button>
+        </div>
+        
+        <div id="game" style="display: none;">
+            <div class="turn-counter" id="turnCounter">Round #1 - ¡Pelea!</div>
+            <div class="board" id="board">
+                <div class="cell" data-row="0" data-col="0" onclick="makeMove(0,0)"></div>
+                <div class="cell" data-row="0" data-col="1" onclick="makeMove(0,1)"></div>
+                <div class="cell" data-row="0" data-col="2" onclick="makeMove(0,2)"></div>
+                <div class="cell" data-row="1" data-col="0" onclick="makeMove(1,0)"></div>
+                <div class="cell" data-row="1" data-col="1" onclick="makeMove(1,1)"></div>
+                <div class="cell" data-row="1" data-col="2" onclick="makeMove(1,2)"></div>
+                <div class="cell" data-row="2" data-col="0" onclick="makeMove(2,0)"></div>
+                <div class="cell" data-row="2" data-col="1" onclick="makeMove(2,1)"></div>
+                <div class="cell" data-row="2" data-col="2" onclick="makeMove(2,2)"></div>
+            </div>
+            <div class="message" id="message"></div>
+            <button onclick="resetGame()">🔄 Nueva pelea</button>
+        </div>
+    </div>
+
+    <script>
+        let mode = null;
+        let difficulty = null;
+        let humanPlayer = null;
+        let aiPlayer = null;
+        let currentPlayer = 'X';
+        let board = [[' ', ' ', ' '], [' ', ' ', ' '], [' ', ' ', ' ']];
+        let turn = 0;
+        let gameOver = false;
+
+        const rainEmojis = ['💀', '🌹', '👻', '🖤', '🔥', '🌺', '⚔️', '🩸', '🥀', '💥'];
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('menu').style.display = 'none';
+            if (mode === 2) {
+                document.getElementById('difficulty').style.display = 'block';
+            } else {
+                startGame();
+            }
+        }
+
+        function setDifficulty() {
+            difficulty = document.getElementById('diffSelect').value;
+            document.getElementById('difficulty').style.display = 'none';
+            document.getElementById('playerChoice').style.display = 'block';
+        }
+
+        function setPlayer(p) {
+            humanPlayer = p;
+            aiPlayer = p === 'X' ? 'O' : 'X';
+            currentPlayer = 'X';
+            if (humanPlayer === 'O') {
+                turn = 1;
+                aiMove();
+            }
+            document.getElementById('playerChoice').style.display = 'none';
+            startGame();
+        }
+
+        function startGame() {
+            document.getElementById('game').style.display = 'block';
+            updateBoard();
+            updateMessage();
+        }
+
+        function updateBoard() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                const row = parseInt(cell.dataset.row);
+                const col = parseInt(cell.dataset.col);
+                cell.textContent = board[row][col] === 'X' ? '💀' : board[row][col] === 'O' ? '🌹' : '';
+                cell.classList.toggle('x', board[row][col] === 'X');
+                cell.classList.toggle('o', board[row][col] === 'O');
+            });
+            document.getElementById('turnCounter').textContent = `Round #${turn + 1} - ¡Pelea!`;
+        }
+
+        function updateMessage() {
+            const msg = document.getElementById('message');
+            if (checkWinner('X')) {
+                msg.innerHTML = mode === 1 ? '🎉 ¡Jugador X gana el round! ¡Felicidades! 🎉' : (humanPlayer === 'X' ? '🎉 ¡Ganaste! ¡Eres la nueva Reina! 🎉' : '😢 ¡Cerebella gana! Mejor suerte en el ring. 💪');
+                gameOver = true;
+                startRain();
+            } else if (checkWinner('O')) {
+                msg.innerHTML = mode === 1 ? '🎉 ¡Jugador O gana el round! ¡Felicidades! 🎉' : (humanPlayer === 'O' ? '🎉 ¡Ganaste! ¡Eres la nueva Reina! 🎉' : '😢 ¡Cerebella gana! Mejor suerte en el ring. 💪');
+                gameOver = true;
+                startRain();
+            } else if (boardFull()) {
+                msg.innerHTML = '🤝 ¡Empate! ¡Buen combate! 🤝';
+                gameOver = true;
+            } else {
+                msg.innerHTML = `Turno de ${currentPlayer}`;
+            }
+        }
+
+        function startRain() {
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    const rain = document.createElement('div');
+                    rain.className = 'rain';
+                    rain.textContent = rainEmojis[Math.floor(Math.random() * rainEmojis.length)];
+                    rain.style.left = Math.random() * 100 + 'vw';
+                    rain.style.animationDelay = Math.random() * 2 + 's';
+                    document.body.appendChild(rain);
+                    setTimeout(() => {
+                        document.body.removeChild(rain);
+                    }, 3000);
+                }, i * 100);
+            }
+        }
+
+        function makeMove(row, col) {
+            if (gameOver || board[row][col] !== ' ') return;
+            board[row][col] = currentPlayer;
+            turn++;
+            updateBoard();
+            updateMessage();
+            if (!gameOver) {
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                if (mode === 2 && currentPlayer === aiPlayer) {
+                    setTimeout(aiMove, 1000);
+                }
+            }
+        }
+
+        function aiMove() {
+            const move = getBestMove();
+            makeMove(move.row, move.col);
+        }
+
+        function getBestMove() {
+            if (difficulty === 'fácil') {
+                const moves = [];
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (board[i][j] === ' ') moves.push({row: i, col: j});
+                    }
+                }
+                return moves[Math.floor(Math.random() * moves.length)];
+            } else if (difficulty === 'medio') {
+                return minimaxMove(0.15);
+            } else if (difficulty === 'difícil') {
+                return minimaxMove(0.05);
+            } else if (difficulty === 'imposible') {
+                return minimaxMove(0);
+            } else { // extremo
+                const bestMoves = getMinimaxMoves();
+                const priorities = [{row:1, col:1}, {row:0, col:0}, {row:0, col:2}, {row:2, col:0}, {row:2, col:2}];
+                for (let pri of priorities) {
+                    if (bestMoves.some(m => m.row === pri.row && m.col === pri.col)) {
+                        return pri;
+                    }
+                }
+                return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+            }
+        }
+
+        function minimaxMove(errorChance) {
+            const bestMoves = getMinimaxMoves();
+            if (Math.random() < errorChance) {
+                const allMoves = [];
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (board[i][j] === ' ') allMoves.push({row: i, col: j});
+                    }
+                }
+                return allMoves[Math.floor(Math.random() * allMoves.length)];
+            }
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        function getMinimaxMoves() {
+            let bestVal = -Infinity;
+            const bestMoves = [];
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    if (board[i][j] === ' ') {
+                        board[i][j] = aiPlayer;
+                        const moveVal = minimax(0, false);
+                        board[i][j] = ' ';
+                        if (moveVal > bestVal) {
+                            bestVal = moveVal;
+                            bestMoves.length = 0;
+                            bestMoves.push({row: i, col: j});
+                        } else if (moveVal === bestVal) {
+                            bestMoves.push({row: i, col: j});
+                        }
+                    }
+                }
+            }
+            return bestMoves;
+        }
+
+        function minimax(depth, isMax) {
+            const score = evaluate();
+            if (score !== 0) return score;
+            if (boardFull()) return 0;
+
+            if (isMax) {
+                let best = -Infinity;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (board[i][j] === ' ') {
+                            board[i][j] = aiPlayer;
+                            best = Math.max(best, minimax(depth + 1, false));
+                            board[i][j] = ' ';
+                        }
+                    }
+                }
+                return best;
+            } else {
+                let best = Infinity;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (board[i][j] === ' ') {
+                            board[i][j] = humanPlayer;
+                            best = Math.min(best, minimax(depth + 1, true));
+                            board[i][j] = ' ';
+                        }
+                    }
+                }
+                return best;
+            }
+        }
+
+        function evaluate() {
+            if (checkWinner(aiPlayer)) return 1;
+            if (checkWinner(humanPlayer)) return -1;
+            return 0;
+        }
+
+        function checkWinner(player) {
+            for (let i = 0; i < 3; i++) {
+                if (board[i][0] === player && board[i][1] === player && board[i][2] === player) return true;
+                if (board[0][i] === player && board[1][i] === player && board[2][i] === player) return true;
+            }
+            if (board[0][0] === player && board[1][1] === player && board[2][2] === player) return true;
+            if (board[0][2] === player && board[1][1] === player && board[2][0] === player) return true;
+            return false;
+        }
+
+        function boardFull() {
+            return board.flat().every(cell => cell !== ' ');
+        }
+
+        function resetGame() {
+            board = [[' ', ' ', ' '], [' ', ' ', ' '], [' ', ' ', ' ']];
+            currentPlayer = 'X';
+            turn = 0;
+            gameOver = false;
+            updateBoard();
+            updateMessage();
+            document.getElementById('menu').style.display = 'block';
+            document.getElementById('game').style.display = 'none';
+            document.getElementById('difficulty').style.display = 'none';
+            document.getElementById('playerChoice').style.display = 'none';
+            mode = null;
+            difficulty = null;
+            humanPlayer = null;
+            aiPlayer = null;
+        }
+    </script>
+</body>
+</html>
